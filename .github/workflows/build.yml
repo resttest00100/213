@@ -34,7 +34,7 @@ jobs:
           flutter build apk --release $DEFS
       - uses: actions/upload-artifact@v4
         with:
-          name: gys-app
+          name: gys_app
           path: |
             gys_app/build/app/outputs/bundle/release/app-release.aab
             gys_app/build/app/outputs/flutter-apk/app-release.apk
