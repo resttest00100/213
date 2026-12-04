@@ -31,6 +31,18 @@ jobs:
         run: |
           sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><application#' android/app/src/main/AndroidManifest.xml
+      - name: Gradle compileSdk duzelt
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'EOT'
+          allprojects {
+            afterEvaluate { p ->
+              if (p.plugins.hasPlugin('com.android.library')) {
+                p.android.compileSdk = 36
+              }
+            }
+          }
+          EOT
       - name: Derle
         working-directory: gys_app
         run: |
@@ -50,3 +62,4 @@ jobs:
           path: |
             gys_app/build/app/outputs/bundle/release/app-release.aab
             gys_app/build/app/outputs/flutter-apk/app-release.apk
+            
