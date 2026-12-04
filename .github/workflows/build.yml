@@ -25,6 +25,11 @@ jobs:
           python3 tools/patch_android.py
       - name: Paketleri al
         working-directory: gys_app
+              - name: Gradle duzelt
+        working-directory: gys_app
+        run: |
+          sed -i 's/java\.util\.Properties()/Properties()/; s/java\.io\.FileInputStream/FileInputStream/' android/app/build.gradle.kts
+          sed -i '1i import java.util.Properties\nimport java.io.FileInputStream' android/app/build.gradle.kts
         run: flutter pub get
       - name: Derle
         working-directory: gys_app
