@@ -5,19 +5,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Zip'i ac
+        run: unzip -o gys_app.zip
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: subosito/flutter-action@v2
-        with: { channel: stable }
+        with:
+          channel: stable
       - name: Android iskeletini olustur
+        working-directory: gys_app
         run: flutter create --platforms=android --org com.gysapp --project-name gys_app .
       - name: Imza ayarlari
+        working-directory: gys_app
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/upload.jks
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload.jks\n' "${{ secrets.KEYSTORE_PASSWORD }}" "${{ secrets.KEYSTORE_PASSWORD }}" "${{ secrets.KEY_ALIAS }}" > android/key.properties
           python3 tools/patch_android.py
-      - run: flutter pub get
+      - name: Paketleri al
+        working-directory: gys_app
+        run: flutter pub get
       - name: Derle
+        working-directory: gys_app
         run: |
           DEFS="--dart-define=FB_API_KEY=${{ secrets.FB_API_KEY }} --dart-define=FB_APP_ID=${{ secrets.FB_APP_ID }} --dart-define=FB_SENDER_ID=${{ secrets.FB_SENDER_ID }} --dart-define=FB_PROJECT_ID=${{ secrets.FB_PROJECT_ID }} --dart-define=ADMIN_UID=${{ secrets.ADMIN_UID }}"
           flutter build appbundle --release $DEFS
@@ -26,6 +36,5 @@ jobs:
         with:
           name: gys-app
           path: |
-            build/app/outputs/bundle/release/app-release.aab
-            build/app/outputs/flutter-apk/app-release.apk
-            
+            gys_app/build/app/outputs/bundle/release/app-release.aab
+            gys_app/build/app/outputs/flutter-apk/app-release.apk
