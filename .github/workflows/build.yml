@@ -3,9 +3,18 @@ on: workflow_dispatch
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+      KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+      KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+      FB_API_KEY: ${{ secrets.FB_API_KEY }}
+      FB_APP_ID: ${{ secrets.FB_APP_ID }}
+      FB_SENDER_ID: ${{ secrets.FB_SENDER_ID }}
+      FB_PROJECT_ID: ${{ secrets.FB_PROJECT_ID }}
+      ADMIN_UID: ${{ secrets.ADMIN_UID }}
     steps:
       - uses: actions/checkout@v4
-      - name: Zip'i ac
+      - name: Zip ac
         run: unzip -o gys_app.zip
       - uses: actions/setup-java@v4
         with:
@@ -14,32 +23,30 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Android iskeletini olustur
+      - name: Android iskeleti
         working-directory: gys_app
         run: flutter create --platforms=android --org com.gysapp --project-name gys_app .
-      - name: Imza ayarlari
+      - name: Android ayarlari
         working-directory: gys_app
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/upload.jks
-          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload.jks\n' "${{ secrets.KEYSTORE_PASSWORD }}" "${{ secrets.KEYSTORE_PASSWORD }}" "${{ secrets.KEY_ALIAS }}" > android/key.properties
-          python3 tools/patch_android.py
-      - name: Paketleri al
-        working-directory: gys_app
-              - name: Gradle duzelt
-        working-directory: gys_app
-        run: |
-          sed -i 's/java\.util\.Properties()/Properties()/; s/java\.io\.FileInputStream/FileInputStream/' android/app/build.gradle.kts
-          sed -i '1i import java.util.Properties\nimport java.io.FileInputStream' android/app/build.gradle.kts
-        run: flutter pub get
+          sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><application#' android/app/src/main/AndroidManifest.xml
       - name: Derle
         working-directory: gys_app
         run: |
-          DEFS="--dart-define=FB_API_KEY=${{ secrets.FB_API_KEY }} --dart-define=FB_APP_ID=${{ secrets.FB_APP_ID }} --dart-define=FB_SENDER_ID=${{ secrets.FB_SENDER_ID }} --dart-define=FB_PROJECT_ID=${{ secrets.FB_PROJECT_ID }} --dart-define=ADMIN_UID=${{ secrets.ADMIN_UID }}"
-          flutter build appbundle --release $DEFS
-          flutter build apk --release $DEFS
+          flutter pub get
+          D="--dart-define=FB_API_KEY=$FB_API_KEY --dart-define=FB_APP_ID=$FB_APP_ID --dart-define=FB_SENDER_ID=$FB_SENDER_ID --dart-define=FB_PROJECT_ID=$FB_PROJECT_ID --dart-define=ADMIN_UID=$ADMIN_UID"
+          flutter build apk --release $D
+          flutter build appbundle --release $D
+      - name: AAB imzala
+        working-directory: gys_app/build/app/outputs/bundle/release
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          zip -d app-release.aab 'META-INF/*' || true
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KS_PASS" -keypass "$KS_PASS" app-release.aab "$KS_ALIAS"
       - uses: actions/upload-artifact@v4
         with:
-          name: gys_app
+          name: gys-app
           path: |
             gys_app/build/app/outputs/bundle/release/app-release.aab
             gys_app/build/app/outputs/flutter-apk/app-release.apk
