@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: subosito/flutter-action@v2
-        with: { channel: stable }
+        with: { channel: stable, flutter-version: '3.35.7' }
       - name: Android iskeletini olustur
         run: flutter create --platforms=android --org com.gysapp --project-name gys_app .
       - name: Imza ayarlari
@@ -26,6 +26,9 @@ jobs:
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload.jks\n' "${{ secrets.KEYSTORE_PASSWORD }}" "${{ secrets.KEYSTORE_PASSWORD }}" "${{ secrets.KEY_ALIAS }}" > android/key.properties
           python3 tools/patch_android.py
       - run: flutter pub get
+      - name: Kod analizi (hatalari gormek icin)
+        continue-on-error: true
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Derle
         run: |
           DEFS="--dart-define=FB_API_KEY=${{ secrets.FB_API_KEY }} --dart-define=FB_APP_ID=${{ secrets.FB_APP_ID }} --dart-define=FB_SENDER_ID=${{ secrets.FB_SENDER_ID }} --dart-define=FB_PROJECT_ID=${{ secrets.FB_PROJECT_ID }} --dart-define=ADMIN_UID=${{ secrets.ADMIN_UID }}"
