@@ -32,11 +32,14 @@ jobs:
       - name: Derle
         run: |
           DEFS="--dart-define=FB_API_KEY=${{ secrets.FB_API_KEY }} --dart-define=FB_APP_ID=${{ secrets.FB_APP_ID }} --dart-define=FB_SENDER_ID=${{ secrets.FB_SENDER_ID }} --dart-define=FB_PROJECT_ID=${{ secrets.FB_PROJECT_ID }} --dart-define=ADMIN_UID=${{ secrets.ADMIN_UID }}"
-          flutter build appbundle --release $DEFS
-          flutter build apk --release $DEFS
+          # Her derlemede surum kodu otomatik artar (Google Play ayni kodu ikinci kez kabul etmez)
+          BN=$(( ${{ github.run_number }} + 1 ))
+          flutter build appbundle --release --build-number=$BN $DEFS
+          flutter build apk --release --build-number=$BN $DEFS
       - uses: actions/upload-artifact@v4
         with:
           name: gys-app
           path: |
             build/app/outputs/bundle/release/app-release.aab
             build/app/outputs/flutter-apk/app-release.apk
+            
